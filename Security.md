@@ -62,9 +62,13 @@ There is no analytics, no crash reporting, and no telemetry of any kind.
 
 ## Reporting a vulnerability
 
-Report security issues **privately** to the repository maintainers — see the repo's
-[Security](https://github.com/sorsama/deepseek-harness-mobile/security) tab. Please do not open a
-public issue for a vulnerability.
+Report security issues **privately** to **sor@zyphite.com**, or through the repository's
+[security policy](https://github.com/sorsama/deepseek-harness-mobile/security/policy). Please do not
+open a public issue for a vulnerability.
+
+Include what an attacker can do, the steps to reproduce it, the app and harness versions, and how
+the app was connected. The harness having no authentication is the documented model described above,
+so that on its own does not need reporting — a way around the trust fence does.
 
 ## What would actually fix this
 
