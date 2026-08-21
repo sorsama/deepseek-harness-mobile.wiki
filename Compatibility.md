@@ -9,9 +9,28 @@ Canonical document:
 
 | DSH Mobile | Harness version | Status |
 |---|---|---|
-| 0.1.0 – 0.3.1 | `0.1.0-rc.5` | Supported baseline |
+| 0.8.0 | `0.1.1-rc.2` | Supported baseline |
+| 0.6.0 – 0.7.0 | `0.1.1-rc.2` | |
+| 0.5.0 | `0.1.0-rc.8` | Previous baseline |
+| 0.4.0 | `0.1.0-rc.7` | |
+| 0.1.0 – 0.3.1 | `0.1.0-rc.5` | |
 
 The baseline the app was built against is shown at **Settings → About**, next to the app version.
+It records what was *tested*; it is not a gate, and the app does not refuse or warn on a harness
+that reports something else.
+
+## Relay
+
+Reaching a harness through [`dsh-relay`](Relay) is a separate contract with its own version, because
+the relay is a plugin mounted beside the harness rather than part of it.
+
+| DSH Mobile | dsh-relay | Notes |
+|---|---|---|
+| 0.8.0 | 0.1.1 | Pairing payload `v: 1`; mDNS TXT `v: 1` |
+
+Both versions are checked here, unlike the harness baseline. A pairing payload hands over a
+credential, so a payload from a newer relay than the app understands is refused outright rather than
+guessed at. Everything *behind* the relay is the harness protocol unchanged.
 
 ## Requirements
 

@@ -29,13 +29,17 @@ Pick whichever row describes your setup. All three end with an address you type 
 | Your setup | On the computer | Connect the app to |
 |---|---|---|
 | **Phone plugged in by USB, or an emulator** | `dsh web`, then `adb reverse tcp:3080 tcp:3080` | `127.0.0.1` port `3080` |
-| **Over Wi-Fi** | Apply the LAN patch — see **[LAN Mode](LAN-Mode)** — then `dsh web` | the computer's LAN IP, e.g. `192.168.1.20` port `3080`, or just tap **Scan network** |
+| **Over Wi-Fi, with a credential** | `dsh plugin --profile web add dsh-relay`, then `dsh web` — see **[Relay](Relay)** | **Relay → Pair a relay**, and scan the QR from `/relay/pair` |
+| **Over Wi-Fi, without one** | Apply the LAN patch — see **[LAN Mode](LAN-Mode)** — then `dsh web` | the computer's LAN IP, e.g. `192.168.1.20` port `3080`, or just tap **Scan network** |
 | **Harness running on the phone itself** (e.g. Termux) | `dsh web` | `127.0.0.1` port `3080` |
 
 The USB route is the safest way to try the app: `adb reverse` tunnels the phone's own
 `127.0.0.1:3080` to the computer, so the harness stays bound to loopback and nothing is exposed to
-the network. The Wi-Fi route is the convenient one, and it requires understanding
-[Security](Security) first — the harness has no authentication.
+the network.
+
+Of the two Wi-Fi routes, prefer the relay. It also leaves the harness on loopback, and it is the
+only one that asks who you are. The LAN patch is the older route and requires understanding
+[Security](Security) first — while it is in effect, the harness has no authentication at all.
 
 `dsh web` prints the address it is serving. If you changed the port, use yours everywhere `3080`
 appears.

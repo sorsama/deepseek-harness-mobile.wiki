@@ -2,6 +2,16 @@ Read this before you expose a harness to your network. The canonical document is
 [`docs/SECURITY.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/docs/SECURITY.md);
 this page is the same trust model stated for someone about to tap **Scan network**.
 
+There are now two ways to connect, with different answers to "who is allowed in", which is why the
+app makes you pick one rather than choosing for you. Everything in this section describes
+**local-network mode**; [relay mode](Relay) is covered below.
+
+## The thing that is true either way
+
+The harness is a coding agent. It runs shell commands, reads and writes files, and can install
+software on the machine it runs on. **Anything that can reach it can do all of that.** Neither mode
+grants a lesser tier of access; they differ only in what has to be true before someone gets it.
+
 ## The harness has no authentication
 
 `dsh web` serves plain HTTP with a *trust fence*, not authentication:
@@ -26,6 +36,31 @@ Practically:
 - If you only want to use the app, prefer `adb reverse` over USB: the harness stays on loopback and
   nothing is exposed. See [Getting Started](Getting-Started).
 - DSH Mobile shows a warning banner whenever you connect to a non-loopback host, on purpose.
+
+## Relay mode
+
+[`dsh-relay`](Relay) is a harness plugin that adds the layer the harness itself says it lacks. The
+harness keeps its loopback bind; a second listener in front of it terminates TLS, checks a
+credential, and forwards — so a relay that fails to start leaves the harness *unreachable*, never
+open.
+
+What that changes:
+
+- **A real credential.** A bearer token, issued once at pairing, sent on every `/api` call and both
+  event streams. The relay keeps only a keyed hash of it, and stores it on the phone encrypted with
+  an Android Keystore key.
+- **Encryption with the key pinned**, rather than trusting a certificate authority.
+- **Per-device revocation**, and a "sign out everywhere" that invalidates every token at once.
+
+What it does not change: signing in still grants the same power as a shell on that computer.
+
+Its honest limits, all stated in the app at the moment they matter:
+
+- **Typed pairing is trust on first contact.** A scanned QR carries the relay's key; a typed address
+  does not, so the first certificate offered is accepted. Scan when you can.
+- **A relay running `tls: off`** sends the token in the clear.
+- **Source-address grants** (`compat.addressGrants`) are a bridge for DSH Mobile 0.5.0, which could
+  not hold a token. An address is not authentication. Turn them off once your clients are on 0.8.0.
 
 ## What stays loopback-only
 

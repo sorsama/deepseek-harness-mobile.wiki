@@ -16,7 +16,8 @@ It is an **unofficial**, community-built remote — not a DeepSeek product.
 |---|---|
 | Install it and get connected | **[Getting Started](Getting-Started)** |
 | Understand the connect screen, scanning, auto-connect | **[Connecting](Connecting)** |
-| Reach the harness over Wi-Fi | **[LAN Mode](LAN-Mode)** |
+| Reach the harness safely, with a credential | **[Relay](Relay)** |
+| Reach the harness over Wi-Fi without one | **[LAN Mode](LAN-Mode)** |
 | Fix a connection the app just refused | **[Troubleshooting](Troubleshooting)** |
 | Know what every screen does | **[Feature Tour](Feature-Tour)** |
 | Understand the trust model before opening a port | **[Security](Security)** |

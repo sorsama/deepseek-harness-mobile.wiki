@@ -56,6 +56,62 @@ header you arrived with. It auto-trusts only the IP literals derived from its bi
 The same fence is why a scan may list a harness as **Not trusted**: it answered, but it refuses this
 device.
 
+### The relay refused this device
+
+> *The relay refused this device* — *The relay no longer accepts this device's token. It may have
+> expired, or been revoked from the relay's device list. Pair again to be issued a new one.*
+
+HTTP **403** from [the relay](Relay), which uses that status for every unauthorised case and never
+401. Your token is gone: expired, or revoked at `/relay/devices`. Pair again from **Relay → Pair a
+relay**.
+
+The app stops retrying when it sees this, rather than backing off forever — there is nothing to wait
+for, and the fix is on the relay's pairing page.
+
+### It refuses requests addressed this way
+
+> *…is a relay, but it refuses requests addressed this way — the code was never read. Add that
+> address to publicHostnames in the relay's cordis.patch.yml and restart…*
+
+The relay's own DNS-rebinding fence, which runs before every route — so this happens even to the
+unauthenticated liveness probe, and the pairing code is never looked at. The relay answers only to
+authorities it knows: loopback, its own addresses, and whatever its operator listed.
+
+The usual causes are an Android emulator (which reaches the host as `10.0.2.2`) and a hostname the
+relay was never told about. Either add the address:
+
+```yaml
+publicHostnames: ['10.0.2.2']
+```
+
+to the `relay` row in the profile's `cordis.patch.yml` and restart, or reach the relay by an address
+it already knows. In the harness log it looks like:
+
+```
+[dsh-relay] refused GET /relay/health from 127.0.0.1: untrusted-host
+```
+
+A relay in this state is still listed by **Find relays**, marked **Refuses this address** — it is
+running and one config entry away, so it is not dropped.
+
+### This relay's key changed
+
+> *…presented a different key from the one saved when this device paired…*
+
+The relay pins its public key, and the one it served is not the one recorded at pairing. The benign
+cause is that the relay regenerated its certificate after the set of addresses it covers changed —
+a laptop that moved networks does this. The other cause is something else answering at that address,
+and from the phone the two are identical.
+
+The app will not choose between them. Pair again only if you were expecting it.
+
+### That code is not valid / the relay refused that code
+
+> *The relay refused that code. Codes work once and expire after a few minutes…*
+
+Distinct from the two above: the relay *read* the code and would not have it. Codes are single-use
+and expire in about five minutes. Reload `/relay/pair` on the computer and use the new one.
+
 ### Not on this phone's network
 
 > *192.168.1.20 is not on this phone's network. This phone is on 192.168.0.x — connect both devices

@@ -3,6 +3,11 @@ page is the short version of
 [`harness/README.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/harness/README.md),
 which is the canonical document and also carries the full troubleshooting section.
 
+> **Consider [Relay](Relay) instead.** `dsh-relay` leaves the harness on loopback and puts an
+> authenticated, encrypted listener in front of it — it is the only arrangement here that asks who
+> you are. The two cannot both be in effect: the relay refuses to start while the harness is bound
+> to `0.0.0.0`, so remove the patch below before installing it.
+>
 > **Read [Security](Security) before doing this.** The harness has no authentication. While it binds
 > `0.0.0.0`, anyone on that network can drive the agent, including running commands on the host
 > computer. Only do this on a network you trust — never on public, guest or conference Wi-Fi.

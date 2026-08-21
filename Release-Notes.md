@@ -4,6 +4,11 @@ explains *why* for nearly every change — is
 
 | Version | Date | In one line |
 |---|---|---|
+| [0.8.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.8.0) | 2026-08-22 | The app can hold a credential: pair with `dsh-relay`, carry a bearer token, and pin the key it answers with |
+| [0.7.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.7.0) | 2026-08-21 | Reach a harness behind your own HTTPS reverse proxy — a pasted `https://` address now works end to end |
+| [0.6.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.6.0) | 2026-08-21 | Baseline moves to harness `0.1.1-rc.2` — a re-verification, not a migration: no wire shape changed |
+| [0.5.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.5.0) | 2026-08-20 | Baseline moves to harness `0.1.0-rc.8`, a real migration: slash commands, images, and a stopped answer that used to vanish |
+| [0.4.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.4.0) | 2026-08-18 | Answers that arrive — every free-text answer had been discarded in transit — a foldable question card, and chips you can see |
 | [0.3.1](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.3.1) | 2026-08-17 | Rows of buttons drew only their first button — Fork, Archive, Copy, Cancel and **Later** were all invisible |
 | [0.3.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.3.0) | 2026-08-17 | An order-of-magnitude faster scan, search that answers, nested subagents, plugin inventory, and the fix for an out-of-memory crash on long sessions |
 | [0.2.0](https://github.com/sorsama/deepseek-harness-mobile/releases/tag/v0.2.0) | 2026-08-15 | Connect explains itself: every failure named with its fix, plus history that pages itself |
@@ -12,6 +17,33 @@ explains *why* for nearly every change — is
 
 `v0.1.1` and `v0.1.2` are tags from getting the release workflow working and have no changelog
 entries of their own.
+
+Entries below cover the releases written up here in detail. For 0.4.0 through 0.7.0 the table above
+is the summary and [`CHANGELOG.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/CHANGELOG.md)
+carries the reasoning.
+
+## 0.8.0
+
+**The app can hold a credential.** Until now the only way to reach a harness over Wi-Fi was the
+[LAN patch](LAN-Mode), which serves a coding agent — and a shell on that computer — to everyone on
+the network. [`dsh-relay`](Relay) is the layer the harness itself says it lacks, and this release is
+the client half of it.
+
+- **The connect screen asks how you want to connect**, Local network or Relay, and nothing crosses
+  between them — auto-connect included.
+- **Pair by QR or typed code.** The two do not prove the same thing and the app says which happened:
+  a QR carries the relay's key, a typed address is trusted on first contact.
+- **A bearer token on every call and both event streams**, stored encrypted with an Android Keystore
+  key.
+- **TLS pinned to the relay's key** rather than trusting a certificate authority, so a self-signed
+  relay is verified rather than merely accepted.
+- **mDNS discovery** of relays on the network, with a sweep as fallback.
+- **Three failures that used to look like one.** The relay answers 403 for all of them, so the app
+  decides from what it knows about the address: pair again, a refused address (with the config entry
+  to add), or a changed key. A relay that refuses your address is now *listed* rather than reported
+  as "no relays found".
+
+See [Relay](Relay) to set it up, and [Security](Security) for what pairing does and does not grant.
 
 ## 0.3.1
 

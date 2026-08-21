@@ -1,5 +1,14 @@
-The connect screen is the whole of the app's setup. There is no account, no pairing code and no
-QR step — a connection is an address plus a handshake.
+The connect screen is the whole of the app's setup, and it opens with a choice: **Local network**
+or **Relay**.
+
+The two are not variations of one setting. Local network talks straight to a harness on your Wi-Fi,
+which authenticates nobody — a connection there is an address plus a handshake. Relay talks to
+[`dsh-relay`](Relay), which holds this device to a token it was issued once and pins the key it
+answers with, and works from outside your Wi-Fi. Nothing crosses between them, auto-connect
+included: the app only ever connects the way you picked.
+
+Everything below describes local-network mode unless it says otherwise. For relay mode see
+**[Relay](Relay)**.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sorsama/deepseek-harness-mobile/main/docs/images/home.png" width="260" alt="Connect screen">
@@ -109,9 +118,14 @@ never line up. After it comes back, the app re-fetches the session list and the 
 transcript, so nothing that happened while you were away is missing. Whatever session you had open
 stays open.
 
-## Version mismatch
+## Harness version
 
-On connect the app compares the harness version from `host.describe` with the protocol baseline it
-was built against. A different version shows a **non-blocking** warning — you can keep going, and
-unknown events and tool cards degrade to generic entries rather than breaking. See
+The app shows the harness's own version wherever a host appears, but it does **not** compare that
+against the baseline it was built for, and does not warn when they differ. The harness releases far
+more often than this app, and most of those releases change nothing the client can see — a banner
+on every mismatch would be noise on every session.
+
+Instead the app degrades on *shape*: unknown events, frame kinds, tool cards and content blocks fall
+back to passthroughs rather than failing, and a capability a build does not compose answers 404 or
+403, which the app reads as "this build does not offer that" and hides the control. See
 [Compatibility](Compatibility).

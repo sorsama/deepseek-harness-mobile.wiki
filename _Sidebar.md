@@ -3,6 +3,7 @@
 **Using the app**
 - [Getting Started](Getting-Started)
 - [Connecting](Connecting)
+- [Relay](Relay)
 - [LAN Mode](LAN-Mode)
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
