@@ -74,6 +74,30 @@ is not. Scan the QR when you can.
 If the relay is running `tls: off`, the app says so plainly: the token and everything you send
 travel in the clear.
 
+## Behind Funnel, or another HTTPS proxy
+
+Tailscale Funnel — like nginx or Caddy terminating TLS — puts a certificate the phone already
+trusts in front of the relay, and speaks plain HTTP behind it. That combination changes pairing.
+
+- **Set `tls: off` on the relay.** The proxy encrypts the outside leg already. Left on, pairing
+  stores the relay's own key while every later connection meets the proxy's, and that mismatch is
+  **"This relay's key changed"** every time.
+- **Ignore the QR.** The pairing page encodes the address it was opened on. Opened on the machine,
+  that is `http://127.0.0.1:…` — an address that, on the phone, is the phone.
+- **Pair by typing** `https://<the proxy's hostname>` and the eight-digit code. This is the typed
+  route from the table above — trust on first use, and labelled as such. The not-encrypted notice
+  goes once the address starts with `https://`.
+
+The proxy's hostname must be listed in `publicHostnames`, or the relay refuses before the code is
+read — that is **Refuses this address**, below. On your own Wi-Fi none of this applies: scan the
+QR, which carries the relay's real key.
+
+Two consequences to expect. The key a typed pairing pins is the one the phone observed — the
+**proxy's** — so a proxy that renews its certificate onto a new key produces **"This relay's key
+changed"**, and you pair again. And the app sends its token as an `Authorization: Bearer` header,
+so a proxy that demands its own password in that header (HTTP Basic) cannot sit in front of the
+relay.
+
 ## Finding relays
 
 **Find relays** browses for the relay's mDNS advertisement (`_dsh._tcp`), which carries the port,
@@ -108,8 +132,9 @@ reach the relay by an address it already knows. In the harness log this looks li
 
 **"This relay's key changed."** The relay mints a new key whenever the set of addresses its
 certificate covers changes, so a laptop that moved networks produces this — and so would something
-else answering at that address. The app will not guess between them. Pair again only if you were
-expecting it.
+else answering at that address. Behind an HTTPS proxy the pinned key is the
+[proxy's](#behind-funnel-or-another-https-proxy), so its certificate renewing produces this too.
+The app will not guess between them. Pair again only if you were expecting it.
 
 ## Turn off the compatibility bridge
 

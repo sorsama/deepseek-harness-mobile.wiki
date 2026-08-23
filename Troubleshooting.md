@@ -100,8 +100,10 @@ running and one config entry away, so it is not dropped.
 
 The relay pins its public key, and the one it served is not the one recorded at pairing. The benign
 cause is that the relay regenerated its certificate after the set of addresses it covers changed —
-a laptop that moved networks does this. The other cause is something else answering at that address,
-and from the phone the two are identical.
+a laptop that moved networks does this. A relay behind
+[Funnel or another HTTPS proxy](Relay#behind-funnel-or-another-https-proxy) adds a second: there
+the pinned key is the proxy's, and proxies renew certificates on a schedule. The other cause is
+something else answering at that address, and from the phone all of these are identical.
 
 The app will not choose between them. Pair again only if you were expecting it.
 

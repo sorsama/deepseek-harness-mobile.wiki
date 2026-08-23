@@ -41,6 +41,10 @@ Of the two Wi-Fi routes, prefer the relay. It also leaves the harness on loopbac
 only one that asks who you are. The LAN patch is the older route and requires understanding
 [Security](Security) first — while it is in effect, the harness has no authentication at all.
 
+Reached from outside your Wi-Fi through Tailscale Funnel or another HTTPS proxy, the relay still
+works, but pairing changes: type the `https://` address and the code rather than scanning the QR.
+[Relay](Relay#behind-funnel-or-another-https-proxy) has the specifics.
+
 `dsh web` prints the address it is serving. If you changed the port, use yours everywhere `3080`
 appears.
 
