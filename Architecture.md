@@ -1,0 +1,185 @@
+<!-- Generated from docs/ARCHITECTURE.md at v0.20.0. Edit that file in the repository, then re-run node scripts/export-wiki.mjs in the website repo. -->
+
+> Generated from [`docs/ARCHITECTURE.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/docs/ARCHITECTURE.md) at `v0.20.0`. Edit the repository file, not this page.
+
+# Architecture
+
+DSH Mobile is a four-module Gradle project (Kotlin 2.0, Compose, Hilt).
+
+```
+core/           Kotlin Multiplatform — shared logic in commonMain, no Android
+                  imports; the JVM transport (OkHttp) and the commonmark
+                  renderer live in jvmMain behind the RpcTransport interface
+  wire/         the DeepSeek Harness web-client protocol:
+                  envelopes (client-request / server-response), the
+                  lenient WireJson codec, RpcTransport (OkHttp: unary POST,
+                  the session-log download, the raw-byte file upload),
+                  WsChannel (the bidirectional /api/remote.mux socket),
+                  RemoteStreamMux (logical streams over it),
+                  DshApiClient (typed unary methods, namespace/method),
+                  ConnectionLoop (readiness handshake: mux open + the
+                  $events ready frame, exponential backoff)
+  wire/dto/     kotlinx.serialization ports of the harness schemas
+                  (sessions, session history/follow incl. the assistant
+                  stream frames, control, host, workspace, skills, goals,
+                  settings, credentials, llm, subagents, agent presets,
+                  events, stream protocol, commands, file uploads) —
+                  lenient, merge-extensible
+  session/      EventFold: raw session events → ConversationSnapshot
+                  (turn/step/message/tool nodes, streaming block assembly,
+                  a provisional `streaming` node for the attempt being
+                  written, interruption marking, gap detection);
+                  AssistantLiveState: the open model attempt as the follow
+                  stream's assistant frames show it, retired by its durable
+                  settlement; AssistantStream: expands the compact stream a
+                  settlement or a reconnect baseline embeds
+  notify/       CompletionClassifier: turn/goal/approval/question/idle
+                  events with dedup keys
+
+app/            Android UI
+  connection/   HostsStore (remembered hosts + settings, DataStore),
+                  DiscoveryEngine (Wi-Fi subnet sweep +
+                  session/canOpenWorkspacePath probe), ConnectionManager
+                  (owns the ConnectionLoop, exposes the host event flow
+                  and the current generation), ConnectionService
+                  (foreground service), KeepAliveWorker (15-min fallback)
+  data/         SessionStore — the live mirror of the harness: session
+                  list/workspaces/folds per session, queue/jobs/
+                  projections, approvals/questions, subagent catalog,
+                  the live assistant attempt, file uploads
+  notify/       NotificationObserver — classifier → channels, dedup,
+                  deep links
+  termux/       TermuxBridge (one command into Termux's RunCommandService,
+                  result back through a PendingIntent), TermuxScripts (the
+                  start/stop/install scripts, shipped in the app),
+                  TermuxHarnessController (app-scoped start/stop/install
+                  state; signs in from the readiness line a start prints)
+  update/       UpdateChecker — GitHub latest-release lookup, release assets
+                  for install via Termux
+  media/        AttachmentImages — LruCache + BitmapFactory decoding of
+                  session attachments (no image library: the bytes arrive
+                  through session/attachment, not a URL)
+  ui/           theme (exact DSH design tokens + motion specs), components
+                  (buttons, disclosure rows, state dots, tool cards,
+                  markdown, overlays, bottom sheets, context meter),
+                  screens (connect, main shell with Discord-style drawer +
+                  details panel, chat, settings)
+
+The chat surface is split by responsibility rather than living in one file:
+ChatScreen (shell, pickers, send path) · ChatTopBar (two-row chrome +
+Chat/Trajectory tabs) · ChatTranscript · ChatNodeItem · ToolRowModel (verb +
+cwd-relative summary) · Composer (draft, attachment strip: image tiles and
+file chips with upload state) · Docks · TrajectoryTab · Sheet*.kt (commands,
+models, presets, subagents, permission) · ChatProjections (defensive readers).
+
+mock-harness/   Ktor implementation of the /api protocol for tests
+conformance/    JVM tests against a real harness checkout and a deterministic model
+tools/capture/  Node recorder of real harness traffic → conformance fixtures
+```
+
+## Data flow
+
+1. `ConnectionManager` performs the readiness handshake and pumps the mux;
+   frames fan out as SharedFlows.
+2. `SessionStore` folds session events into `ConversationSnapshot`s from that
+   session's `session/follow` stream (opened with `assistantStream: true`),
+   keeps the workspace registry from `workspace/follow`, and merges queue/jobs/
+   projection snapshots from `session/control`. Typed projection views
+   (permissions, stats, usage, context, image limits) are *derived* from
+   that snapshot rather than fetched, so they stay in lockstep with the
+   transcript and cost no round trips.
+2a. The reply being written never enters the durable window. Its
+   `assistant-stream` frames are folded by `AssistantLiveState`, whose
+   transient chunks are handed to the fold beside the durable events and
+   rendered as one provisional `streaming` message; the settlement event
+   (`assistant/message` or `assistant/attempt`) retires it the moment it
+   lands. A reconnect seeds the state from the snapshot's baseline, so a
+   partial answer survives the socket.
+2b. On first connect `baseline()` resolves a landing session
+   (`data/InitialSession.kt`): the session last opened on this harness,
+   else the most recently active one. Reconnects keep whatever was open.
+3. Screens observe `StateFlow`s and render; user actions go back through
+   `SessionStore` → `DshApiClient` (`POST /api/<namespace>/<method>`), and
+   pending approvals and foreground questions are answered through `$events/result`;
+   continued questions use `userQuestions/answer`. A
+   picked file is streamed to `/api/session/uploadFileBinary` as soon as it is
+   picked, and the message cites the receipt that came back.
+4. `NotificationObserver` classifies host events into completion events and
+   posts channel-notifications that deep-link into sessions. Turn and goal
+   completions reach it from `SessionStore`, which owns the only stream
+   they travel on.
+
+## Theme, appearance and touch
+
+- **One palette object, two schemes.** `ui/theme/Color.kt` holds the raw Ink (dark) and Paper
+  (light) scales; `ui/theme/Theme.kt` exposes the semantic `DsColors` roles through
+  `LocalDsColors`/`DsTheme.colors`. Screens never read primitives directly, so a token change
+  restyles the whole app — that is what made the Ink redesign a theme swap plus a component pass
+  instead of twenty-one independent restyles.
+- **The appearance is user data, not a build constant.** `ThemeCustomization` (scheme, accent,
+  OLED canvas, app text size, haptics) is assembled in `AppRoot` from `AppSettings` and handed to
+  `DshTheme`. Accent palettes carry a dark and a light ramp; AMOLED only moves the canvas rungs;
+  text size is applied by scaling the local `Density.fontScale` (so every `sp` and the user's
+  system font scale compose); haptics are gated through `LocalHapticsEnabled`, which
+  `rememberDsHaptics()` reads.
+- **Persistence follows the settings recipe** in `connection/HostsStore` (Keys → mapper →
+  `setSetting`). `themePreference` is additionally mirrored to `SharedPreferences` so
+  `DshApplication.onCreate` can set AppCompat night mode before any activity; the window
+  background resources (`values/colors.xml`, `values-night/colors.xml`) follow the same scheme so
+  a language-driven recreate never flashes the wrong colour.
+- **Haptics are a vocabulary, not a buzz.** `DsHaptics` maps tap / toggle / selection / confirm /
+  reject / attention / long-press to distinct platform effects (API-aware fallbacks), and every
+  control that matters calls the matching one. Disabling haptics in Appearance silences all of it.
+- **Motion is tokenised.** `DsAnimations` carries the kit's curves (standard, decelerate,
+  overshoot), screen/sheet/card/list transitions and the 0.97 press scale. Compose honours the
+  system animation scale; loops only run for live states (streaming, shimmer while loading).
+- **Contrast is part of the token contract.** Status colours that appear at caption sizes use the
+  text-tuned light-scheme values (`success`/`error` differ from their fill variants); the Paper
+  accents were chosen to pass AA on the warm canvas. See `.team/design-recon/SPEC.md` for the
+  measured table that the implementation follows.
+- **Non-Latin text falls back.** Geist/Geist Mono are bundled as Latin subsets in `res/font`; the
+  platform fallback carries the other ten shipped languages, and every layout is verified for
+  RTL (start/end alignment, auto-mirrored icons) and large font scales.
+
+## Key invariants
+
+- The wire layer never crashes on unknown data: unknown keys are ignored,
+  unknown event/frame/card types fall back to `Unknown*` passthroughs.
+- HTTP status is carrier-only; business failures arrive as `ok: false`
+  with a typed, namespaced error code (see `docs/PROTOCOL.md`).
+- The mux socket is **bidirectional** — the client opens and cancels
+  logical streams on it. (Its two predecessors were downlink-only.)
+- Every `/api` request needs a harness browser session; 401 and 403 are
+  different facts and are reported separately.
+- There is no loopback-only method tier: harness 0.1.2 deleted it, and one
+  authenticated caller reaches the whole API (see `docs/COMPATIBILITY.md`).
+- Every remembered host belongs to exactly one connect mode
+  (`HostConfig.belongsTo`), and auto-connect never crosses modes. A loopback
+  host is probed with its stored cookie; an anonymous probe of a 0.1.2+ harness
+  can only ever answer 401.
+- Nothing runs in Termux without a tap having asked for it, and the app never
+  issues a Termux command from the background.
+- Tool cards are derived in the app from raw call/result data; the host
+  sends no render intent.
+- Transient assistant rows never touch the durable cursor, never count as a
+  gap, and are never paged; only the settlement is history.
+- Protocol baseline: harness `0.2.1-alpha.1` (`core.DshCore.PROTOCOL_BASELINE`).
+  `DshCore.PROTOCOL_COMMIT` pins `5badb15009ae1756c3afe0ae0cef1faafc290ccc`;
+  `core/src/test/resources/protocol/5badb15.json` carries the same baseline.
+
+## 0.13.0 state and management
+
+- `HarnessUrl` resolves routes under a host's configured proxy path. `HostConfig`
+  and `HostsStore` preserve that path; host identity includes the scheme and path.
+- `Harness021Api` supplies Automation, plugin management and session-reference calls.
+  `HarnessFeatures` edits existing tasks with their observed storage record and stages
+  new-task drafts. `PluginManagerScreen` exposes package and plugin controls.
+- `SessionStore` owns `QuestionSessions` and `PluginOperations`, so closing a screen
+  does not discard a live question claim or restart an installation. Question projections
+  determine whether a call is open, continued or settled. Install request IDs persist
+  for recovery through `waitForInstall`; a missing result stays unknown.
+- `ComposerRepository` saves text and structured references in local preferences,
+  keyed by host and session. `ModernQuestions` separately saves answer drafts by host,
+  session and call ID. Pending attachments and preview-panel state remain in memory.
+- `PartialArguments` extracts display text from incomplete tool-call JSON.
+  `DocumentFrontmatter` uses bounded, safe YAML parsing for Markdown previews.
