@@ -1,4 +1,8 @@
-An orientation page. The authoritative documents are in the repository:
+An orientation page for contributors. The user-facing guide lives on the project site:
+[dshm.zyphite.com/docs/guide](https://dshm.zyphite.com/en/docs/guide). The authoritative developer
+documents are in the repository and rendered here as [Architecture](Architecture),
+[Protocol](Protocol), [Compatibility](Compatibility), [Security](Security) and
+[Release Notes](Release-Notes):
 [`docs/ARCHITECTURE.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/docs/ARCHITECTURE.md),
 [`docs/PROTOCOL.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/docs/PROTOCOL.md),
 [`CONTRIBUTING.md`](https://github.com/sorsama/deepseek-harness-mobile/blob/main/CONTRIBUTING.md).
